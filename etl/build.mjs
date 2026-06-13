@@ -175,6 +175,14 @@ for (const year of YEARS) {
 }
 
 uni.sort((a, b) => a.year - b.year);
+
+// Guard: never overwrite a good dse.json with an empty one (e.g. when the
+// source is unreachable). Exit non-zero so CI keeps the committed file.
+if (uni.length === 0 || Object.keys(subjects).length === 0) {
+  console.error("\nETL got no data (source unreachable?) — refusing to write. Keeping existing dse.json.");
+  process.exit(1);
+}
+
 const out = {
   meta: {
     source: "data.gov.hk / HKEAA — HKDSE Examination Statistics",
