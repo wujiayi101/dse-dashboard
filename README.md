@@ -1,37 +1,39 @@
-# 歷年 DSE 成績分析儀表板 · HKDSE Results Dashboard
+# HKDSE Results Dashboard
 
-> **🔗 線上版：https://dse-dashboard.pages.dev**
+> **🔗 Live: https://dse-dashboard.pages.dev**
 
-家長參考用的香港中學文憑試 (HKDSE) 歷年成績分析（2017–2025），數據源自 [data.gov.hk](https://data.gov.hk/tc-datasets/category/education)（考評局 HKEAA 公開數據）。支援中英文切換。
+A parent-facing dashboard analysing Hong Kong Diploma of Secondary Education (HKDSE) results over the years (2017–2025), built on open data from [data.gov.hk](https://data.gov.hk/en-datasets/category/education) (HKEAA). EN / 中文 toggle.
 
-四個分析角度：
+Four analysis views:
 
-- 🎓 **升大學趨勢** — 核心科達標率與大學最低收生比率走勢，含男女對比
-- ⭐ **各科難度 / 摘星率** — 各科 5\*\* / 5\*+ 摘星率與達標率排行
-- 🔥 **選科熱度** — 各選修科報考人數趨勢與升跌榜
-- ⚥ **男女表現差異** — 各科 5\*\* 摘星率男女差距
+- 🎓 **University Track** — share meeting the core-subject threshold and minimum degree-entry bar over time, with male vs female comparison
+- ⭐ **Difficulty / Top Grades** — per-subject 5\*\* / 5\*+ top-grade rates and pass rates ranking
+- 🔥 **Subject Popularity** — entries per elective over the years, biggest risers/fallers
+- ⚥ **Gender Gap** — male vs female 5\*\* top-grade rate per subject
 
-## 開發
+## Develop
 
 ```bash
 npm install
-npm run data    # 抓 data.gov.hk → public/dse.json
-npm run dev     # 本地預覽
-npm run build   # 生成 dist/
+npm run data    # fetch from data.gov.hk → public/dse.json
+npm run dev     # local preview
+npm run build   # output to dist/
 ```
 
-## 數據與更新
+## Data pipeline
 
-`etl/build.mjs` 經 data.gov.hk CKAN API 解析各年 CSV 真實網址（檔名逐年有變），整理成單一 `public/dse.json`，前端純靜態讀取。
+`etl/build.mjs` resolves each year's real CSV URLs via the data.gov.hk CKAN `package_show` API (file names drift year to year), parses table3d (university admission) and table5 (per-subject performance), and compiles a single `public/dse.json`. The frontend reads it statically — no backend.
 
-DSE 每年放榜一次（約 7 月中），故**每年才有新數據**。GitHub Actions 每月自動重跑 ETL 並部署到 Cloudflare Pages。
+Caveats: percentages are on an "All Candidates" basis. The core threshold changed from **3322** (with Liberal Studies L2) to **332A** (Citizenship & Social Development "Attained") in 2024. Category B (Applied Learning) and Category C (other languages) use grades rather than levels 1–5\*\*, so they're excluded from the top-grade analysis.
 
-口徑：百分比為「全體考生」；核心門檻 2024 起由 3322（通識 L2）改為 332A（公民科達標）；Category B/C 採等級制，不納入摘星分析。
+## Update cadence
 
-## 部署
+HKDSE results are released once a year (mid-July), so **the data only changes annually**. The ETL has a completeness guard: it refuses to write unless it pulls a full dataset, so a flaky/blocked fetch never overwrites the good committed `dse.json`. GitHub runners can't reliably reach data.gov.hk, so in practice **refresh by running `npm run data` locally and committing** after the July release; CI just redeploys the committed snapshot.
 
-push 到 `main`、每月排程或手動觸發即自動部署。需在 repo 設 Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`。
+## Deploy (Cloudflare Pages)
 
----
+Auto-deploys on push to `main`, monthly schedule, or manual dispatch. Repo needs Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The Pages project `dse-dashboard` is created automatically on first run.
 
-數據僅供參考，受課程改革、報考人數等影響，請勿單純以此推斷個別學生成績。
+## Disclaimer
+
+For reference only. Rates are affected by curriculum reform and entry numbers — do not infer an individual student's results from them.
