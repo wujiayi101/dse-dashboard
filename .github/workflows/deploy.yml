@@ -1,0 +1,40 @@
+name: Build & Deploy DSE Dashboard
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}        # manual run button
+  schedule:
+    # Monthly, 02:00 UTC on the 20th. DSE results drop mid-July, so this
+    # catches the new year's data within weeks. Bump to weekly in July if wanted.
+    - cron: "0 2 20 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # Re-pull latest stats from data.gov.hk and rebuild data.json.
+      # If the source is briefly down, fall back to the committed dse.json.
+      - name: Refresh data
+        run: npm run data || echo "ETL failed — using committed dse.json"
+
+      - run: npm run build
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=dse-dashboard
