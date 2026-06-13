@@ -176,10 +176,15 @@ for (const year of YEARS) {
 
 uni.sort((a, b) => a.year - b.year);
 
-// Guard: never overwrite a good dse.json with an empty one (e.g. when the
-// source is unreachable). Exit non-zero so CI keeps the committed file.
-if (uni.length === 0 || Object.keys(subjects).length === 0) {
-  console.error("\nETL got no data (source unreachable?) — refusing to write. Keeping existing dse.json.");
+// Guard: only write a COMPLETE dataset. data.gov.hk is unreliable from some
+// hosts (e.g. GitHub runners) and may return partial/empty results; we must
+// never overwrite the good committed dse.json with a partial one. Require
+// most years + a healthy subject count, else exit non-zero so CI keeps the
+// committed file.
+const nSubj = Object.keys(subjects).length;
+if (uni.length < YEARS.length - 1 || nSubj < 30) {
+  console.error(`\nETL incomplete (uni ${uni.length}/${YEARS.length}, subjects ${nSubj}) — `
+    + "source likely unreachable. Refusing to write; keeping existing dse.json.");
   process.exit(1);
 }
 
